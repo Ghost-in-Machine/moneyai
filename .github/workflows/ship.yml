@@ -78,7 +78,7 @@ jobs:
             twine upload dist/*.whl --skip-existing
           fi
 
- build-apk:
+build-apk:
     needs: detect
     if: needs.detect.outputs.has_python == 'true' && contains(github.event.inputs.targets || 'apk,pip,pages', 'apk')
     runs-on: ubuntu-latest
