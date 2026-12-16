@@ -10,7 +10,7 @@ on:
         required: false
         default: "apk,pip,pages"
         
-    permissions:
+permissions:
   contents: write
 
 jobs:
