@@ -9,6 +9,9 @@ on:
         description: "Comma-separated targets: apk,pip,pages"
         required: false
         default: "apk,pip,pages"
+        
+    permissions:
+  contents: write
 
 jobs:
   detect:
@@ -75,7 +78,7 @@ jobs:
             twine upload dist/*.whl --skip-existing
           fi
 
-  build-apk:
+ build-apk:
     needs: detect
     if: needs.detect.outputs.has_python == 'true' && contains(github.event.inputs.targets || 'apk,pip,pages', 'apk')
     runs-on: ubuntu-latest
@@ -94,13 +97,20 @@ jobs:
           head -40 buildozer.spec
           ls -la *.py 2>/dev/null | head -20 || true
 
-      - name: Build APK with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          command: buildozer -v android debug
-          workdir: .
-          buildozer_version: stable
+          python-version: "3.11"
+
+      - name: Install Buildozer dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+          pip install buildozer cython
+
+      - name: Build APK with Buildozer
+        id: buildozer
+        run: buildozer -v android debug
 
       - name: Show APK outputs
         if: always()
@@ -128,7 +138,6 @@ jobs:
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   deploy-pages:
     needs: detect
     if: (needs.detect.outputs.has_web == 'true' || needs.detect.outputs.has_python == 'true') && contains(github.event.inputs.targets || 'apk,pip,pages', 'pages')
