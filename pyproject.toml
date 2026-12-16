@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ict-bot"
+version = "0.1.0"
+description = "Research and paper-trading framework for a configurable interpretation of the ICT 2022 model. Not financial advice; no profitability claims."
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "pandas>=2.0", "pyyaml>=6.0", "tzdata"]
+
+[project.optional-dependencies]
+mt5 = ["MetaTrader5>=5.0.45"]   # Windows only; market data and (disabled-by-default) MT5 adapter
+dev = ["pytest>=7"]
+
+[project.scripts]
+ict-bot = "ict_bot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]

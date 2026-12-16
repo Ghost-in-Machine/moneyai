@@ -1,0 +1,44 @@
+# Paper trading using MT5 as a READ-ONLY market-data source. Orders are SIMULATED.
+# No credentials belong in this file. The MT5 terminal must already be running/logged in.
+run:
+  name: ict2022_paper_mt5
+  mode: paper
+  log_level: INFO
+
+data:
+  source: mt5
+  mt5:
+    server_utc_offset_hours: 2         # broker server time minus UTC (CHECK YOUR BROKER, incl. DST)
+    history_bars: 20000                # ~14 days of 1m candles, enough for 4h context
+    poll_seconds: 5
+  missing_data_policy: drop
+
+instrument:
+  symbol: EURUSD
+  pip_size: 0.0001
+  contract_size: 100000
+  min_lot: 0.01
+  lot_step: 0.01
+  max_lot: 1.0
+
+account:
+  initial_balance: 10000
+
+risk:
+  risk_per_trade: 0.0025
+  max_daily_loss: 0.01
+  max_open_positions: 1
+  kill_switch:
+    file: KILL_SWITCH
+    max_drawdown: 0.05
+    max_consecutive_losses: 4
+
+execution:
+  mode: paper                          # leave as paper. 'mt5' additionally needs: enable_live_orders: true,
+  enable_live_orders: false            # CLI --enable-execution, env ICT_BOT_ENABLE_EXECUTION=YES and
+  mt5:                                 # credentials in ENV VARS whose NAMES are given below (never values).
+    credentials_env:
+      login: ICT_MT5_LOGIN
+      password: ICT_MT5_PASSWORD
+      server: ICT_MT5_SERVER
+    allow_real_account: false          # demo accounts only unless explicitly set true

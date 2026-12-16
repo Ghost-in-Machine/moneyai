@@ -1,0 +1,113 @@
+# Sample BACKTEST configuration (placeholders: EURUSD, CSV data). Every value below is an
+# interpretation choice, not "the" ICT model. Unspecified keys use defaults in src/ict_bot/config.py.
+run:
+  name: ict2022_eurusd
+  mode: backtest
+  seed: 42
+
+data:
+  source: csv
+  csv_path: data/raw/EURUSD_M1.csv     # columns: timestamp,open,high,low,close[,volume,spread]
+  timestamp_column: timestamp
+  timezone: UTC                        # zone of NAIVE timestamps in the file
+  start: null                          # e.g. "2024-01-01"
+  end: null
+  htf_offset: 0min                     # 4h/1h bucket anchor; e.g. 1h => 4h bars at 01:00, 05:00 ... UTC
+  min_bar_coverage: 0.8                # drop resampled bars with <80% of their 1m candles
+  missing_data_policy: drop            # drop | ffill | fail
+  invalid_row_policy: fail
+
+instrument:
+  symbol: EURUSD
+  pip_size: 0.0001
+  contract_size: 100000
+  quote_to_account: 1.0                # account currency == quote currency (USD)
+  min_lot: 0.01
+  lot_step: 0.01
+  max_lot: 5.0
+  min_stop_pips: 3.0
+  leverage: 30
+
+account:
+  initial_balance: 10000
+  currency: USD
+
+timeframes:
+  bias: [4h, 1h]                       # higher-timeframe context / directional bias
+  setup: [15min, 5min]                 # sweep -> MSS -> FVG setups
+  trigger: 1min                        # entry trigger only
+
+bias:
+  swing_left: 2
+  swing_right: 2
+  agreement: all                       # all | any
+  use_premium_discount: false
+
+sessions:                              # times are in sessions.timezone; sources differ on these windows
+  enabled: true
+  timezone: America/New_York
+  windows:
+    london: ["02:00", "05:00"]
+    ny_am: ["07:00", "10:00"]
+    ny_pm: ["13:30", "16:00"]
+    asia: ["20:00", "00:00"]
+  allowed: [london, ny_am]
+  trade_weekdays: [0, 1, 2, 3, 4]
+
+setup:
+  swing_left: 2
+  swing_right: 2
+  require_all_timeframes: false        # true: both 15min AND 5min must show a setup
+  max_age_bars: 24
+  sweep:
+    enabled: true
+    min_sweep_pips: 1.0
+    require_close_back_inside: true
+    lookback_swings: 5
+    max_age_bars: 20
+  mss:
+    enabled: true
+    close_beyond: true
+    min_body_ratio: 0.5
+    max_bars_after_sweep: 10
+  fvg:
+    min_gap_pips: 1.0
+    max_bars_after_mss: 3
+    mitigation: full                   # full | touch
+  dealing_range:
+    enabled: true
+    max_discount_ratio: 0.5            # long FVG midpoint must sit in the discount half
+
+trigger:
+  mode: reject_close                   # reject_close | micro_mss
+  close_beyond_fvg_mid: true
+  invalidate_on_close_through_fvg: true
+
+risk:
+  risk_per_trade: 0.005                # 0.5% of balance
+  max_daily_loss: 0.02
+  max_open_positions: 1
+  stop_mode: leg_extreme               # leg_extreme | fvg_far_edge
+  stop_buffer_pips: 0.5
+  max_stop_pips: 30
+  take_profit_rr: 2.0
+  max_hold_minutes: 480
+  kill_switch:
+    file: KILL_SWITCH                  # create this file to halt a paper session
+    max_drawdown: 0.10
+    max_consecutive_losses: 6
+
+costs:
+  spread_pips: 1.0
+  slippage_pips: 0.5
+  commission_per_lot_per_side: 3.5
+  reject_probability: 0.01
+  max_spread_pips: 3.0
+
+execution:
+  mode: paper                          # backtests never execute orders
+  enable_live_orders: false
+
+report:
+  min_trades: 100
+  baseline_seeds: 10
