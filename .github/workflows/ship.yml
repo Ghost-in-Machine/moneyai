@@ -19,7 +19,6 @@ jobs:
     outputs:
       has_python: ${{ steps.check.outputs.has_python }}
       has_web: ${{ steps.check.outputs.has_web }}
-      entry: ${{ steps.check.outputs.entry }}
     steps:
       - uses: actions/checkout@v4
       - name: Detect project
@@ -35,10 +34,7 @@ jobs:
           else
             echo "has_web=false" >> $GITHUB_OUTPUT
           fi
-          ENTRY="main.py"
-          echo "entry=$ENTRY" >> $GITHUB_OUTPUT
-          echo "Detected entry: $ENTRY"
-
+        
   build-wheel:
     needs: detect
     if: needs.detect.outputs.has_python == 'true' && contains(github.event.inputs.targets || 'apk,pip,pages', 'pip')
@@ -57,7 +53,7 @@ jobs:
             python -m build --wheel --outdir dist/
           else
             mkdir -p dist
-            echo "No packaging metadata — add pyproject.toml for a real wheel"
+            echo "No packaging metadata"
           fi
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
@@ -65,26 +61,12 @@ jobs:
           name: wheel
           path: dist/*.whl
           if-no-files-found: ignore
-      - name: Publish to PyPI (optional)
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
-        run: |
-          if [ -z "${{ secrets.PYPI_TOKEN }}" ]; then
-            echo "No PYPI_TOKEN secret — skip upload"
-            exit 0
-          fi
-          if ls dist/*.whl 1> /dev/null 2>&1; then
-            twine upload dist/*.whl --skip-existing
-          fi
-
+      
   build-apk:
     needs: detect
     if: needs.detect.outputs.has_python == 'true' && contains(github.event.inputs.targets || 'apk,pip,pages', 'apk')
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    env:
-      PIP_CONSTRAINT: ${{ github.workspace }}/.github/pip-constraints.txt
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -92,12 +74,11 @@ jobs:
       - name: Ensure buildozer.spec exists
         run: |
           if [ ! -f buildozer.spec ]; then
-            echo "ERROR: buildozer.spec missing. Re-run shipit locally so it generates one."
+            echo "ERROR: buildozer.spec missing."
             exit 1
           fi
-          echo "=== buildozer.spec (head) ==="
           head -40 buildozer.spec
-          ls -la *.py 2>/dev/null | head -20 || true
+          
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -108,14 +89,13 @@ jobs:
         run: |
           sudo apt update
           sudo apt install -y git zip unzip openjdk-17-jdk autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
-          python -m pip install --upgrade pip==24.0
-          python -m pip install buildozer cython
+          pip install buildozer cython
           echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> $GITHUB_ENV
 
       - name: Prime Android SDK and install build-tools 34
         run: |
           buildozer -v android debug || true
-          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0"
+          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" || true
 
       - name: Build APK with Buildozer
         id: buildozer
@@ -147,6 +127,7 @@ jobs:
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          
   deploy-pages:
     needs: detect
     if: (needs.detect.outputs.has_web == 'true' || needs.detect.outputs.has_python == 'true') && contains(github.event.inputs.targets || 'apk,pip,pages', 'pages')
