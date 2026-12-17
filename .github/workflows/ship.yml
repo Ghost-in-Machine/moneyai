@@ -35,7 +35,7 @@ jobs:
           else
             echo "has_web=false" >> $GITHUB_OUTPUT
           fi
-          ENTRY="src/ict_bot/cli.py"
+          ENTRY="main.py"
           echo "entry=$ENTRY" >> $GITHUB_OUTPUT
           echo "Detected entry: $ENTRY"
 

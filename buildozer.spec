@@ -12,11 +12,11 @@ package.name = moneyai
 # (str) Package domain (needed for android/ios packaging)
 package.domain = org.shipit
 
-# (str) Source code where the main.py live
+# (str) Source code where main.py lives
 source.dir = .
 
 # (list) Source files to include
-source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,txt,json,html,js,css,mp3,wav,ogg,gif,xml
+source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,txt,json,yaml,html,js,css,mp3,wav,ogg,gif,xml
 
 # (list) Source files to exclude
 source.exclude_exts = spec,pyc,pyo
@@ -28,7 +28,7 @@ source.exclude_dirs = tests, bin, venv, .venv, .git, .github, dist, build, __pyc
 version = 0.1.0
 
 # (list) Application requirements (comma separated)
-requirements = python3==3.11.5,hostpython3==3.11.5,kivy
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy,numpy,pandas,pyyaml,tzdata
 
 # (str) Supported orientation
 orientation = portrait
@@ -48,8 +48,7 @@ android.build_tools_version = 34.0.0
 android.archs = arm64-v8a, armeabi-v7a
 android.logcat_filters = *:S python:D
 
-# Detected entry: src/ict_bot/cli.py
-# Buildozer looks for main.py by default. Rename your entry to main.py or adjust source.dir / your app layout.
+# Android entrypoint: main.py (safe synthetic-backtest demo)
 
 #------------------------------------------------------------------------------
 # Buildozer settings
