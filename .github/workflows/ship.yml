@@ -2,7 +2,7 @@ name: Shipit Cloud Build
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       targets:
